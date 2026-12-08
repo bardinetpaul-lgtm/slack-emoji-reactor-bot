@@ -200,7 +200,39 @@ function applyV36Defaults() {
   return true;
 }
 
+// 🎨 v4.5 : JP$ versés à l'auteur d'une carte ajoutée au jeu, selon sa rareté (entiers)
+const DEFAULT_AUTHOR_REWARDS = { common: 10, rare: 15, epic: 20, legendary: 30 };
+const AUTHOR_REWARD_MIN = 0;
+const AUTHOR_REWARD_MAX = 500;
+const AUTHOR_REWARD_KEYS = Object.keys(DEFAULT_AUTHOR_REWARDS);
+
+/** → { common, rare, epic, legendary } (valeur par défaut pour toute rareté absente ou invalide) */
+function getAuthorRewards() {
+  const saved = load().authorRewards || {};
+  return Object.fromEntries(AUTHOR_REWARD_KEYS.map((k) => [k,
+    isIntIn(saved[k], AUTHOR_REWARD_MIN, AUTHOR_REWARD_MAX) ? saved[k] : DEFAULT_AUTHOR_REWARDS[k]]));
+}
+
+/** Change les récompenses des auteurs (effet immédiat). → { ok, value?, previous?, error? } */
+function setAuthorRewards(value) {
+  if (!value || !AUTHOR_REWARD_KEYS.every((k) => isIntIn(value[k], AUTHOR_REWARD_MIN, AUTHOR_REWARD_MAX))) return { ok: false, error: 'invalide' };
+  const data = load();
+  const previous = getAuthorRewards();
+  data.authorRewards = Object.fromEntries(AUTHOR_REWARD_KEYS.map((k) => [k, value[k]]));
+  try {
+    save(data);
+  } catch (e) {
+    return { ok: false, error: 'ecriture', detail: e.message };
+  }
+  return { ok: true, value: data.authorRewards, previous };
+}
+
 module.exports = {
+  getAuthorRewards,
+  setAuthorRewards,
+  DEFAULT_AUTHOR_REWARDS,
+  AUTHOR_REWARD_MIN,
+  AUTHOR_REWARD_MAX,
   applyV36Defaults,
   getDailyJeanpipLimit,
   setDailyJeanpipLimit,
