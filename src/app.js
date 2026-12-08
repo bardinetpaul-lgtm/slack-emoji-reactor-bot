@@ -19,7 +19,7 @@ const { openOnce } = require('./openBooster');
 const web = require('./web');
 const cityBus = require('./cityBus');
 const home = require('./home');
-const { createAdminActions, formatCredits, AUTHOR_REWARDS } = require('./admin');
+const { createAdminActions, formatCredits } = require('./admin');
 const settings = require('./settings');
 const farm = require('./farm');
 const boosterSpam = require('./boosterSpam');
@@ -60,6 +60,7 @@ const bugsSlack = require('./bugsSlack');
 const tradesSlack = require('./tradesSlack');
 const cardReview = require('./cardReview');
 const cardReviewSlack = require('./cardReviewSlack');
+const announceSlack = require('./announceSlack');
 const events = require('./events');
 
 // 🗄️ Base SQLite (crédits + journal des stats) : sans elle, pas de démarrage
@@ -943,7 +944,8 @@ app.command('/jeanpip-give-credits', async ({ command, ack, client, logger }) =>
 // ─────────────────────────────────────────────
 // 🖼️ Slash command : /jeanpip-addmedia <url> <rareté> [@auteur] [titre]  (admin)
 //    Ajoute un média à la banque (persistant, sans redémarrage).
-//    @auteur = qui a fourni le média → crédité selon la rareté (AUTHOR_REWARDS).
+//    @auteur = qui a fourni le média → crédité selon la rareté (settings.getAuthorRewards()).
+//    (v4.5 : montants réglables dans l'Accueil admin, bouton 🎨 Récompense des auteurs)
 // ─────────────────────────────────────────────
 app.command('/jeanpip-addmedia', async ({ command, ack, client, logger }) => {
   await ack();
@@ -964,7 +966,7 @@ app.command('/jeanpip-addmedia', async ({ command, ack, client, logger }) => {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: `❓ *Usage :* \`/jeanpip-addmedia <lien> <rareté> [@auteur] [titre optionnel]\`\n\n*Raretés acceptées :* \`commun\` ⚪ · \`rare\` 🔵 · \`epique\` 🟣 · \`legendaire\` 🟡\n\n*@auteur* (optionnel) : la personne qui t'a envoyé le média gagne ${AUTHOR_REWARDS.common} ⚪ · ${AUTHOR_REWARDS.rare} 🔵 · ${AUTHOR_REWARDS.epic} 🟣 · ${AUTHOR_REWARDS.legendary} 🟡 JP$ selon la rareté.\n\nEx : \`/jeanpip-addmedia https://media.giphy.com/media/xxx/giphy.gif rare @paul Super Jeanpip\``,
+        text: `❓ *Usage :* \`/jeanpip-addmedia <lien> <rareté> [@auteur] [titre optionnel]\`\n\n*Raretés acceptées :* \`commun\` ⚪ · \`rare\` 🔵 · \`epique\` 🟣 · \`legendaire\` 🟡\n\n*@auteur* (optionnel) : la personne qui t'a envoyé le média gagne ${settings.getAuthorRewards().common} ⚪ · ${settings.getAuthorRewards().rare} 🔵 · ${settings.getAuthorRewards().epic} 🟣 · ${settings.getAuthorRewards().legendary} 🟡 JP$ selon la rareté.\n\nEx : \`/jeanpip-addmedia https://media.giphy.com/media/xxx/giphy.gif rare @paul Super Jeanpip\``,
       },
     }];
 
@@ -1736,6 +1738,7 @@ const ADMIN_MODALS = {
   admin_tickets_open: home.buildTicketsModal,
   admin_closure_open: home.buildClosureModal,
   admin_resale_cap_open: home.buildResaleCapModal,
+  admin_author_rewards_open: home.buildAuthorRewardsModal,
   admin_daily_limit_open: home.buildDailyLimitModal,
 };
 
@@ -2246,7 +2249,17 @@ const cardReviews = cardReviewSlack.register(app, {
   remove: (client, number, userId, logger) => adminActions.removeMediaFromBank(userId, number, logger),
   rarityInfo: (rarity) => getRarityInfo(rarity),
 });
-module.exports.cardReviews = cardReviews;   // 🧪 tests : minuterie des 12 h appelée à la main
+module.exports.cardReviews = cardReviews;
+
+// 📣 v4.5 : pubs et annonces de mise à jour aux joueurs inscrits (aperçu, puis confirmation)
+announceSlack.register(app, {
+  isAdmin: (userId) => JEANPIP_ADMINS.includes(userId),
+  sendDM,
+  openModal,
+  recipients: () => broadcast.getSubscribers().slice(),
+  skip: (userId) => Boolean(leave.activeLeave(userId)),
+  delayMs: process.env.ANNOUNCE_DELAY_MS !== undefined ? Number(process.env.ANNOUNCE_DELAY_MS) : undefined,
+});   // 🧪 tests : minuterie des 12 h appelée à la main
 
 function createCardLook(client, media, logger) {
   if (!media) return;
@@ -2357,6 +2370,30 @@ app.view('admin_resale_cap_submit', async ({ ack, body, view, client, logger }) 
   logger.info(`♻️ <@${adminId}> a réglé le plafond de revente à ${result.value} JP$/semaine (avant : ${result.previous})`);
   await sendAdminResult(client, adminId, {
     text: `♻️ *Plafond de revente enregistré : ${result.value} JP$ par personne et par semaine.*\nAvant : ${result.previous}. Effet immédiat.`,
+  }, logger);
+  await refreshAllHomes(client, logger, adminId);
+});
+
+// 🎨 v4.5 : récompense des auteurs de cartes, par rareté
+app.view('admin_author_rewards_submit', async ({ ack, body, view, client, logger }) => {
+  const adminId = body.user.id;
+  if (!isAdminUser(adminId, logger, 'admin_author_rewards_submit')) return ack(fieldError('common', 'Réservé aux admins.'));
+  const keys = ['common', 'rare', 'epic', 'legendary'];
+  const value = {};
+  for (const k of keys) {
+    const raw = ((view.state.values[k] && view.state.values[k].value.value) || '').trim();
+    value[k] = /^\d+$/.test(raw) ? parseInt(raw, 10) : NaN;
+    if (!Number.isInteger(value[k]) || value[k] < settings.AUTHOR_REWARD_MIN || value[k] > settings.AUTHOR_REWARD_MAX) {
+      return ack(fieldError(k, `Nombre entier entre ${settings.AUTHOR_REWARD_MIN} et ${settings.AUTHOR_REWARD_MAX} attendu.`));
+    }
+  }
+  const result = settings.setAuthorRewards(value);
+  if (!result.ok) return ack(fieldError('common', `Erreur d'écriture : ${result.detail || result.error}`));
+  await ack();
+  const line = (r) => keys.map((k) => `${RARITIES[k].emoji} ${r[k]}`).join(' · ');
+  logger.info(`🎨 <@${adminId}> a réglé la récompense des auteurs : ${line(result.value)} (avant : ${line(result.previous)})`);
+  await sendAdminResult(client, adminId, {
+    text: `🎨 *Récompense des auteurs enregistrée : ${line(result.value)} JP$.*\nAvant : ${line(result.previous)}. Effet immédiat sur les prochaines cartes ajoutées.`,
   }, logger);
   await refreshAllHomes(client, logger, adminId);
 });

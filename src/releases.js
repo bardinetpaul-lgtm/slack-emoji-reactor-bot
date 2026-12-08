@@ -16,6 +16,15 @@
 
 const RELEASES = [
   {
+    version: '4.5.0',
+    date: '2026-12-08',
+    title: 'Les nouveautés arrivent dans tes messages',
+    changes: [
+      '📣 L’équipe Jeanpip peut maintenant t’envoyer un *message privé* pour te prévenir d’une nouveauté (un booster qui arrive, un événement…) ou d’une mise à jour du jeu. Seuls les *joueurs inscrits* le reçoivent, et *personne n’est dérangé pendant ses congés*.',
+      '🎨 Tu as fourni une photo devenue carte ? La récompense que tu reçois quand elle entre dans le jeu peut maintenant être ajustée par l’équipe, selon sa rareté.',
+    ],
+  },
+  {
     version: '4.4.2',
     date: '2026-11-26',
     title: 'Correctifs : classeur, échanges, réactions et Arène plus juste',

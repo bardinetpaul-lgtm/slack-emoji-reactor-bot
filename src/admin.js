@@ -18,7 +18,8 @@ const { buildMediaBlocks } = require('./blocks');
 const { describeText: describeCharacter } = require('./game/characters');
 
 // 🎨 Crédits offerts à l'auteur d'un média, selon sa rareté
-const AUTHOR_REWARDS = { common: 10, rare: 15, epic: 20, legendary: 30 };
+// 🎨 v4.5 : récompense des auteurs réglable par un admin (src/settings.js, getAuthorRewards)
+const settings = require('./settings');
 
 /** Formate un nombre de crédits à la française (12.5 → « 12,5 »). */
 function formatCredits(n) {
@@ -98,7 +99,7 @@ function createAdminActions({ safeSendDM, isBot, targetEmoji }) {
   // ─────────────────────────────────────────────
   // 🖼️ Ajouter un média à la banque (rareté déjà normalisée)
   //    `authorId` (optionnel, jamais un bot : à vérifier AVANT) = la personne
-  //    qui a fourni l'image : elle est créditée de AUTHOR_REWARDS[rareté].
+  //    qui a fourni l'image : elle est créditée de settings.getAuthorRewards()[rareté].
   //    Synchrone (utilisable avant l'ack d'une modale) : le DM à l'auteur
   //    se fait ensuite avec notifyMediaAuthor().
   //    Renvoie un aperçu du média dans `blocks`.
@@ -122,7 +123,7 @@ function createAdminActions({ safeSendDM, isBot, targetEmoji }) {
     let author = null;
     let authorLine = '';
     if (authorId) {
-      const reward = AUTHOR_REWARDS[rarity];
+      const reward = settings.getAuthorRewards()[rarity];
       const newBalance = credits.addCredit(authorId, reward, { source: 'media_author', item: rarity, ref: url });
       author = { id: authorId, reward, newBalance };
       logger.info(`🎨 <@${authorId}> a reçu +${reward} pour son média ${rarity} (solde ${newBalance})`);
@@ -180,7 +181,7 @@ function createAdminActions({ safeSendDM, isBot, targetEmoji }) {
     logger.info(`🗑️ <@${adminId}> a retiré le média #${number} (${media.rarity}) : ${media.url}`);
 
     const authorLine = media.author
-      ? `\n🎨 Les *${formatCredits(AUTHOR_REWARDS[media.rarity] || 0)} JP$* versés à <@${media.author}> ne sont pas repris (utilise *💳 JP$ ±* si besoin).`
+      ? `\n🎨 Les JP$ versés à <@${media.author}> pour cette carte ne sont pas repris (utilise *💳 JP$ ±* si besoin).`
       : '';
     const text = `🗑️ *Média retiré de la banque : ${media.title}*\n\n${info.emoji} Il ne sortira plus au tirage — il reste *${result.count}* média(s) en ${info.label}.\n📒 Ceux qui l'ont déjà le gardent (rangé en « Hors série » du classeur). Son numéro ne sera pas réattribué.${authorLine}`;
 
@@ -244,4 +245,4 @@ function createAdminActions({ safeSendDM, isBot, targetEmoji }) {
   };
 }
 
-module.exports = { createAdminActions, formatCredits, AUTHOR_REWARDS };
+module.exports = { createAdminActions, formatCredits };

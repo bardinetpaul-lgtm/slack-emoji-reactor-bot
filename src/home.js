@@ -34,7 +34,7 @@ const { RARITIES, getAllMedia, listCustomMedia, mediaNumber } = require('./media
 const { ARCHETYPES, getCardStats, getOverride } = require('./game/cards');
 const settings = require('./settings');
 const weeklyGift = require('./weeklyGift');
-const { formatCredits, AUTHOR_REWARDS } = require('./admin');
+const { formatCredits } = require('./admin');
 const releases = require('./releases');
 
 // Nombre max de cibles auto-react affichées (limite Slack : 100 blocs par vue)
@@ -325,6 +325,28 @@ function buildDailyLimitModal() {
 }
 
 /** ⚙️ Modale admin « Plafond de revente ». */
+/** « ⚪ 10 · 🔵 15 · 🟣 20 · 🟡 30 » : récompense actuelle des auteurs de cartes. */
+const authorRewardsLine = () => Object.entries(settings.getAuthorRewards()).map(([k, n]) => `${RARITIES[k].emoji} ${n}`).join(' · ');
+
+/** 🎨 v4.5 : JP$ versés à l'auteur d'une carte ajoutée au jeu, par rareté. */
+function buildAuthorRewardsModal() {
+  const current = settings.getAuthorRewards();
+  const field = (key) => ({
+    type: 'input',
+    block_id: key,
+    label: { type: 'plain_text', text: `${RARITIES[key].emoji} ${RARITIES[key].label}` },
+    element: {
+      type: 'number_input', action_id: 'value', is_decimal_allowed: false,
+      min_value: String(settings.AUTHOR_REWARD_MIN), max_value: String(settings.AUTHOR_REWARD_MAX),
+      initial_value: String(current[key]),
+    },
+  });
+  return modal('admin_author_rewards_submit', 'Récompense des auteurs', 'Enregistrer', [
+    section(`*JP$ versés à la personne qui a fourni une carte*, quand elle entre dans le jeu (selon la rareté retenue). Entiers de ${settings.AUTHOR_REWARD_MIN} à ${settings.AUTHOR_REWARD_MAX}. Effet immédiat sur les prochaines cartes ; les JP$ déjà versés ne changent pas.`),
+    ...['common', 'rare', 'epic', 'legendary'].map(field),
+  ]);
+}
+
 function buildResaleCapModal() {
   return modal('admin_resale_cap_submit', 'Plafond de revente', 'Enregistrer', [
     section(`*Le réglage de la croissance de la monnaie.* Objectif : +1 à +2 % de JP$ en circulation par mois (page 📊 Stats). Au-dessus, baisse de 5 ; sous 0, monte de 5.\nPrix : ${resalePriceLine()}.`),
@@ -410,6 +432,15 @@ function buildAdminBlocks(autoTargets, statsUrl = null) {
     }] : []),
     {
       type: 'actions',
+      block_id: 'home_admin_announce',
+      elements: [
+        // 📣 v4.5 : annonces aux joueurs inscrits (aperçu en DM, puis confirmation)
+        button('📣 Envoyer une pub', 'admin_pub_open'),
+        button(`📰 Annoncer la mise à jour v${releases.currentVersion()}`, 'admin_release_announce'),
+      ],
+    },
+    {
+      type: 'actions',
       block_id: 'home_admin',
       elements: [
         button('🎁 Offrir un raid', 'admin_give_attack_open'),
@@ -426,10 +457,11 @@ function buildAdminBlocks(autoTargets, statsUrl = null) {
         button('🎟️ Tickets à gratter', 'admin_tickets_open'),
         button('🎯 Jeanpips par jour', 'admin_daily_limit_open'),
         button('♻️ Plafond de revente', 'admin_resale_cap_open'),
+        button('🎨 Récompense des auteurs', 'admin_author_rewards_open'),
         button('🏢 Fermeture de l\'entreprise', 'admin_closure_open'),
       ],
     },
-    { type: 'context', elements: [{ type: 'mrkdwn', text: `⚙️ Réglages actuels : *1 Jeanpip envoyé = ${formatCredits(settings.getCreditsPerJeanpip())} JP$* · 🚜 *anti-farm : ${settings.getFarmMaxPerHour()} Jeanpips/h max* · 🎯 *${settings.getDailyJeanpipLimit()} Jeanpips/jour max* · ♻️ *revente : ${settings.getResaleWeeklyCap()} JP$/semaine max*` }] },
+    { type: 'context', elements: [{ type: 'mrkdwn', text: `⚙️ Réglages actuels : *1 Jeanpip envoyé = ${formatCredits(settings.getCreditsPerJeanpip())} JP$* · 🚜 *anti-farm : ${settings.getFarmMaxPerHour()} Jeanpips/h max* · 🎯 *${settings.getDailyJeanpipLimit()} Jeanpips/jour max* · ♻️ *revente : ${settings.getResaleWeeklyCap()} JP$/semaine max* · 🎨 *auteurs : ${authorRewardsLine()} JP$*` }] },
   ];
 
   // 🚫 v3.2 : sanctions boosters en cours
@@ -707,7 +739,7 @@ function buildAddMediaModal() {
       optional: true,
       label: { type: 'plain_text', text: 'Auteur (optionnel)' },
       element: { type: 'users_select', action_id: 'value', placeholder: { type: 'plain_text', text: 'Qui t’a envoyé ce média ?' } },
-      hint: { type: 'plain_text', text: `La personne reçoit des JP$ selon la rareté : ${Object.entries(AUTHOR_REWARDS).map(([key, n]) => `${RARITIES[key].emoji} ${n}`).join(' · ')}. Elle est notifiée en DM.` },
+      hint: { type: 'plain_text', text: `La personne reçoit des JP$ selon la rareté : ${Object.entries(settings.getAuthorRewards()).map(([key, n]) => `${RARITIES[key].emoji} ${n}`).join(' · ')}. Elle est notifiée en DM.` },
     },
   ]);
 }
@@ -1043,6 +1075,7 @@ module.exports = {
   buildLeaveModal,
   buildResaleModal,
   buildResaleCapModal,
+  buildAuthorRewardsModal,
   buildDailyLimitModal,
   buildClosureModal,
   banEndText,
