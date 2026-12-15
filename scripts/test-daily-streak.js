@@ -84,6 +84,8 @@ check('protection : série vivante, mercredi → protégée', p1 && p1.kept === 
 check('protection : la série tient le jeudi (sans protection elle serait cassée)', streak.isAlive(p1, '2026-10-08') && !streak.isAlive(s3, '2026-10-08'));
 check('protection : le jeudi, elle ne casse pas puis le combat reprend au jour 4', streak.advance(p1, at('2026-10-08')).step === 4);
 check('protection : déjà protégée aujourd\'hui → rien de plus', streak.protect(p1, at('2026-10-07')) === null);
+check('protection : pas deux jours ouvrés de suite (jeudi protégé → vendredi refusé, lundi aussi)', streak.protect(streak.protect({ day: '2026-10-06', step: 3 }, at('2026-10-07')), at('2026-10-08')) === null);
+check('protection : mercredi protégé, jeudi combat, le vendredi suivant sans combat est protégeable', streak.protect({ day: '2026-10-08', step: 4 }, at('2026-10-09')) !== null);
 check('protection : déjà joué aujourd\'hui → rien à protéger', streak.protect({ day: '2026-10-07', step: 3 }, at('2026-10-07')) === null);
 check('protection : série déjà cassée → pas ressuscitée', streak.protect({ day: '2026-10-01', step: 3 }, at('2026-10-07')) === null);
 check('protection : pas de série → rien', streak.protect(null, at('2026-10-07')) === null);

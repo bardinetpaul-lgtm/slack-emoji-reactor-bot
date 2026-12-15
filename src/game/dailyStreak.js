@@ -51,13 +51,14 @@ function isAlive(state, today) {
 }
 
 /**
- * 🛡️ v4.9 : le joueur a cherché un adversaire aujourd'hui sans en trouver (file ou défi expirés) :
+ * 🛡️ v4.9 : le joueur a cherché un adversaire aujourd'hui sans en trouver (file rapide expirée) :
  * sa série ne casse pas (elle n'avance pas non plus : il n'y a pas eu de combat).
- * → nouvel état, ou null s'il n'y a rien à protéger (pas de série en cours, ou jour déjà joué/protégé).
+ * → nouvel état, ou null s'il n'y a rien à protéger (pas de série en cours, ou jour déjà joué/protégé, ou veille déjà protégée).
  */
 function protect(state, now = Date.now()) {
   const today = parisDay(now);
   if (!isAlive(state, today) || state.day === today || state.kept === today) return null;
+  if (state.kept && state.kept >= previousBusinessDay(today)) return null;   // jamais deux jours ouvrés de suite (anti-abus)
   return { day: state.day, step: state.step, kept: today };
 }
 

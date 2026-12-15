@@ -16,11 +16,11 @@
 
 const RELEASES = [
   {
-    version: '4.9.0',
+    version: '4.9.1',
     date: '2026-12-15',
     title: 'Tes avis ont été lus',
     changes: [
-      '🛡️ *Série de combats protégée* : si tu cherches un adversaire (Combat rapide ou défi) et que personne n’est disponible, ta série ne casse plus pour la journée. Elle n’avance pas (il n’y a pas eu de combat) mais tu ne repars plus au jour 1.',
+      '🛡️ *Série de combats protégée* : si tu lances un Combat rapide et que personne n’est disponible, ta série ne casse plus pour la journée (au plus un jour ouvré sur deux). Elle n’avance pas (il n’y a pas eu de combat) mais tu ne repars plus au jour 1.',
       '🎟️ *Tickets à gratter* : ils rapportent plus ! « Votre score » bat maintenant le « Score adverse » 1 fois sur 3 (au lieu de 1 sur 4) : la mise est remboursée plus souvent. Le retour moyen passe d’environ 64 % à 72 % de la mise. Les lots des ballons et la chance de légendaire ne changent pas.',
     ],
   },
