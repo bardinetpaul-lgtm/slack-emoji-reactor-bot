@@ -26,6 +26,7 @@ const weekend = require('./weekend');
 
 const OFFICE_NOTE = '🏢 _L\'Arène s\'ouvre depuis le bureau de Lorient ou d\'Asnières (page web)._';
 const SWEEP_MS = 5000;
+const SHIELD_TEXT = ' 🛡️ Ta série de combats est protégée pour aujourd\'hui : elle ne casse pas.';
 
 const REASONS = {
   self: 'Tu ne peux pas te défier toi-même.',
@@ -435,11 +436,13 @@ function register(app, ctx) {
       const r = challengeMsgs.get(x.id) || {};
       challengeMsgs.delete(x.id);
       await edit(r.to, buildClosedDM(`⌛ Défi de <@${x.from}> expiré.`));
-      await edit(r.from, buildClosedDM(`⌛ <@${x.to}> n'a pas répondu à ton défi à temps.`));
+      const kept = arenaStore.protectStreak(x.from, Date.now());   // 🛡️ v4.9
+      await edit(r.from, buildClosedDM(`⌛ <@${x.to}> n'a pas répondu à ton défi à temps.${kept ? SHIELD_TEXT : ''}`));
       await refresh(x.from, x.to);
     }
     for (const u of expiredQueue) {
-      await edit(queueMsgs.get(u), buildClosedDM('⌛ Personne de disponible pour le moment : réessaie un peu plus tard.'));
+      const kept = arenaStore.protectStreak(u, Date.now());   // 🛡️ v4.9 : personne à affronter → la série ne casse pas
+      await edit(queueMsgs.get(u), buildClosedDM(`⌛ Personne de disponible pour le moment : réessaie un peu plus tard.${kept ? SHIELD_TEXT : ''}`));
       queueMsgs.delete(u);
       await refresh(u);
     }
