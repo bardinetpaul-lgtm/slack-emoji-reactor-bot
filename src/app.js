@@ -57,6 +57,7 @@ const looks = require('./game/looks');
 const cards = require('./game/cards');
 const arenaSlack = require('./arenaSlack');
 const bugsSlack = require('./bugsSlack');
+const feedbackSlack = require('./feedbackSlack');
 const tradesSlack = require('./tradesSlack');
 const cardReview = require('./cardReview');
 const cardReviewSlack = require('./cardReviewSlack');
@@ -1712,6 +1713,14 @@ bugsSlack.register(app, {
   isAdmin: (userId) => JEANPIP_ADMINS.includes(userId),
   // 🏖️ v3.3 : le week-end, ni les admins ni le joueur ne sont notifiés (le bug reste listé dans l'Accueil admin)
   sendDM: async (client, userId, msg) => (weekendMuted(console, `DM « bug signalé » à <@${userId}>`) ? null : sendDM(client, userId, msg)),
+  openModal,
+  refreshHome: refreshHomeIfSeen,
+});
+
+// 💬 v4.8 : avis des joueurs (Accueil : note + texte, +5 JP$ par semaine ; lecture admin dans l'Accueil)
+feedbackSlack.register(app, {
+  isAdmin: (userId) => JEANPIP_ADMINS.includes(userId),
+  sendDM: async (client, userId, msg) => (weekendMuted(console, `DM « avis » à <@${userId}>`) ? null : sendDM(client, userId, msg)),
   openModal,
   refreshHome: refreshHomeIfSeen,
 });

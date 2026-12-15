@@ -227,11 +227,15 @@ ${pause.icon} *Pas de booster ${pause.short}*, ni achat ni ouverture : retour ${
   // 🐛 Signaler un bug (v2.2.1)
   const bugsSlack = require('./bugsSlack');
   blocks.push(...bugsSlack.buildReportBlocks());
+  // 💬 Avis des joueurs (v4.8)
+  const feedbackSlack = require('./feedbackSlack');
+  blocks.push(...feedbackSlack.buildHomeBlocks());
 
   // 👑 Panneau admin (jamais construit pour un non-admin)
   if (ctx.isAdmin) {
     blocks.push(...buildAdminBlocks(ctx.autoTargets || [], ctx.statsUrl));
     blocks.push({ type: 'divider' }, ...bugsSlack.buildAdminBugBlocks());
+    blocks.push({ type: 'divider' }, ...feedbackSlack.buildAdminBlocks());
   }
 
   blocks.push({ type: 'divider' });
