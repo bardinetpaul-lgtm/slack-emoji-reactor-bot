@@ -16,6 +16,14 @@
 
 const RELEASES = [
   {
+    version: '4.7.0',
+    date: '2026-12-15',
+    title: 'Le retour des absents',
+    changes: [
+      '👋 Tu n’as pas joué depuis une semaine ? Jeanpip t’envoie un petit message (3 par jour au plus, en semaine le matin, jamais pendant tes congés) : *rejoue dans les 14 jours et reçois +30 JP$ de bienvenue* !',
+    ],
+  },
+  {
     version: '4.6.0',
     date: '2026-12-15',
     title: 'La Grande loterie de Noël',
