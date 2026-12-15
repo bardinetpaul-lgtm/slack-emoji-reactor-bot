@@ -62,6 +62,7 @@ const cardReview = require('./cardReview');
 const cardReviewSlack = require('./cardReviewSlack');
 const announceSlack = require('./announceSlack');
 const lotterySlack = require('./lotterySlack');
+const comeback = require('./comeback');
 const events = require('./events');
 
 // 🗄️ Base SQLite (crédits + journal des stats) : sans elle, pas de démarrage
@@ -2273,6 +2274,14 @@ const lotteryHooks = lotterySlack.register(app, {
 });
 module.exports.lotteryHooks = lotteryHooks;   // 🧪 tests : minuterie appelée à la main
 
+// 👋 v4.7 : relance des inscrits endormis (3/jour max, le matin en semaine, +30 JP$ s'ils reviennent)
+const comebackHooks = comeback.register({
+  sendDM,
+  recipients: () => broadcast.getSubscribers().slice(),
+  skip: (userId) => Boolean(leave.activeLeave(userId)),
+});
+module.exports.comebackHooks = comebackHooks;   // 🧪 tests
+
 function createCardLook(client, media, logger) {
   if (!media) return;
   looks.ensureLook(media, { client, logger })
@@ -2552,6 +2561,12 @@ async function announceClosures(client, logger) {
     .catch((error) => console.error('❌ Loterie :', error.message));
   lotteryTick();
   setInterval(lotteryTick, 30 * 1000);
+
+  // 👋 v4.7 : retour des absents (vérifié toutes les 5 min)
+  const comebackTick = () => comebackHooks.runTick(app.client, console)
+    .catch((error) => console.error('❌ Retour des absents :', error.message));
+  setTimeout(comebackTick, 20 * 1000);
+  setInterval(comebackTick, 5 * 60 * 1000);
 
   // 👀 v4.4.2 : cartes sans réponse du valideur depuis 12 h → publiées telles quelles
   const cardReviewTick = () => cardReviews.runTick(app.client, console)
