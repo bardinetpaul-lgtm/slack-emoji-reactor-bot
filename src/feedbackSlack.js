@@ -13,7 +13,9 @@ const section = (text, accessory) => ({ type: 'section', text: { type: 'mrkdwn',
 const context = (text) => ({ type: 'context', elements: [{ type: 'mrkdwn', text }] });
 const button = (text, actionId, extra = {}) => ({ type: 'button', text: plain(text), action_id: actionId, ...extra });
 
-const quote = (text) => String(text).replace(/<!(channel|here|everyone)[^>]*>/g, '@$1').split('\n').map((l) => `> ${l}`).join('\n');
+// Texte saisi par un joueur : `&`, `<` et `>` échappés → jamais de fausse mention (<@admin>, <!channel>) ni de faux lien
+const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const quote = (text) => esc(text).split('\n').map((l) => `> ${l}`).join('\n');
 const short = (text, n = 600) => { const t = String(text).trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
 const stars = (n) => '⭐'.repeat(n);
@@ -41,7 +43,7 @@ function buildAdminBlocks(now = Date.now()) {
     : '💬 *Avis des joueurs* — aucun avis pour le moment';
   const blocks = [section(head, s.total ? button('🔎 Tous les avis', 'avis_list_open') : undefined)];
   for (const it of feedback.list(3)) {
-    const text = [it.likes && `👍 ${short(it.likes, 140)}`, it.improve && `🔧 ${short(it.improve, 140)}`].filter(Boolean).join(' · ');
+    const text = [it.likes && `👍 ${esc(short(it.likes, 140))}`, it.improve && `🔧 ${esc(short(it.improve, 140))}`].filter(Boolean).join(' · ');
     blocks.push(context(`${stars(it.rating)} ${feedback.authorLabel(it)} · ${day(it.at)} — ${text.replace(/\s+/g, ' ')}`));
   }
   return blocks;

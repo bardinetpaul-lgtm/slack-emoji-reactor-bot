@@ -73,6 +73,10 @@ const flat = (x) => JSON.stringify(x);
   check('Accueil admin : moyenne et bouton « Tous les avis »', /moyenne \*3\.3\/5\*/.test(admin) && /avis_list_open/.test(admin));
   check('avis anonyme : aucun nom (U3) dans l\'Accueil admin ni la liste', !/U3/.test(admin) && !/U3/.test(flat(fs2.buildListModal())) && /Anonyme/.test(admin));
   check('liste : avis non anonymes avec le nom', /<@U1>/.test(flat(fs2.buildListModal())));
+  // Sécurité : le texte d'un joueur ne doit jamais devenir une vraie mention ou un vrai lien
+  feedback.add('U6', { rating: 3, likes: 'Salut <@UADMIN> <!channel> <https://exemple.test|clique> & co', improve: '> citation <!here>' }, NOW);
+  const adminSpoof = flat(fs2.buildAdminBlocks(NOW)) + flat(fs2.buildListModal());
+  check('texte d\'un joueur échappé : pas de fausse mention ni de faux lien', !/<@UADMIN>/.test(adminSpoof) && !/<!channel>|<!here>/.test(adminSpoof) && !/<https:/.test(adminSpoof) && /&lt;@UADMIN&gt;/.test(adminSpoof) && /&amp; co/.test(adminSpoof));
   const modal = fs2.buildModal();
   check('fenêtre : note 5 choix, 2 textes, anonymat', modal.blocks.filter((b) => b.type === 'input').length === 4 && flat(modal).includes('radio_buttons'));
 
@@ -110,7 +114,7 @@ const flat = (x) => JSON.stringify(x);
 
   // Script de lecture
   const out = execFileSync(process.execPath, [path.join(TMP, 'scripts', 'show-feedback.js'), '10'], { cwd: TMP }).toString();
-  check('script de lecture : statistiques et avis, anonyme sans identifiant', /7 avis/.test(out) && /Anonyme/.test(out) && !/U3/.test(out));
+  check('script de lecture : statistiques et avis, anonyme sans identifiant', /8 avis/.test(out) && /Anonyme/.test(out) && !/U3/.test(out));
 
   console.log(failures ? `\n❌ ${failures} échec(s)` : '\n✅ Tout est bon');
   process.exit(failures ? 1 : 0);
