@@ -436,8 +436,7 @@ function register(app, ctx) {
       const r = challengeMsgs.get(x.id) || {};
       challengeMsgs.delete(x.id);
       await edit(r.to, buildClosedDM(`⌛ Défi de <@${x.from}> expiré.`));
-      const kept = arenaStore.protectStreak(x.from, Date.now());   // 🛡️ v4.9
-      await edit(r.from, buildClosedDM(`⌛ <@${x.to}> n'a pas répondu à ton défi à temps.${kept ? SHIELD_TEXT : ''}`));
+      await edit(r.from, buildClosedDM(`⌛ <@${x.to}> n'a pas répondu à ton défi à temps.`));   // pas de protection ici : un défi à un absent ne prouve rien
       await refresh(x.from, x.to);
     }
     for (const u of expiredQueue) {
