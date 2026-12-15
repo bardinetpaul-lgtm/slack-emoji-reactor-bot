@@ -15,6 +15,7 @@ const boosters = require('./boosters');
 const boosterSpam = require('./boosterSpam');
 const scratch = require('./scratch');
 const scratchTickets = require('./scratchTickets');
+const lotterySlack = require('./lotterySlack');
 
 const spamLockClock = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 /** Heure de fin d'un blocage anti-spam, à l'heure de Paris (« 9h42 »). */
@@ -164,6 +165,9 @@ ${pause.icon} *Pas de booster ${pause.short}*, ni achat ni ouverture : retour ${
 
   // 🎟️ Tickets à gratter « ESSAI ! » (page web)
   if (ctx.ticketsUrl) blocks.push(...buildTicketsBlocks(userId, ctx.ticketsUrl), { type: 'divider' });
+
+  // 🎄 v4.6 : Grande loterie de Noël (rien hors saison)
+  blocks.push(...lotterySlack.buildHomeBlocks(userId, now));
 
   // ♻️ v3.6 : revente des doublons
   blocks.push(buildResaleBlock(userId, pause, now), { type: 'divider' });

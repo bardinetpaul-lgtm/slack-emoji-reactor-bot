@@ -16,6 +16,16 @@
 
 const RELEASES = [
   {
+    version: '4.6.0',
+    date: '2026-12-15',
+    title: 'La Grande loterie de Noël',
+    changes: [
+      '🎄 La *Grande loterie de Noël* est ouverte : *500 JP$* à gagner ! *Deux tirages par semaine, le mardi et le jeudi*, jusqu’à la finale du *jeudi 24 décembre* : la vente ouvre à *11h45* (tu reçois un message) et ferme à *12h30*, l’heure du tirage. Premier tirage : jeudi 17.',
+      '🎟️ Une grille = *5 numéros de 1 à 30* (ou au hasard), *10 JP$*, jusqu’à *3 grilles* par tirage. Joue depuis l’onglet Accueil ou le message d’ouverture.',
+      '🏆 Les *5 bons numéros* à un tirage = *500 JP$ tout de suite*. Personne ? À la *finale du 24*, la *meilleure grille de décembre* remporte les 500 JP$ : *il y aura forcément un gagnant* !',
+    ],
+  },
+  {
     version: '4.5.0',
     date: '2026-12-08',
     title: 'Les nouveautés arrivent dans tes messages',

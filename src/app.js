@@ -61,6 +61,7 @@ const tradesSlack = require('./tradesSlack');
 const cardReview = require('./cardReview');
 const cardReviewSlack = require('./cardReviewSlack');
 const announceSlack = require('./announceSlack');
+const lotterySlack = require('./lotterySlack');
 const events = require('./events');
 
 // 🗄️ Base SQLite (crédits + journal des stats) : sans elle, pas de démarrage
@@ -2259,7 +2260,18 @@ announceSlack.register(app, {
   recipients: () => broadcast.getSubscribers().slice(),
   skip: (userId) => Boolean(leave.activeLeave(userId)),
   delayMs: process.env.ANNOUNCE_DELAY_MS !== undefined ? Number(process.env.ANNOUNCE_DELAY_MS) : undefined,
-});   // 🧪 tests : minuterie des 12 h appelée à la main
+});
+
+// 🎄 v4.6 : Grande loterie de Noël (vente jeudi 11h45-12h30, tirage 12h30)
+const lotteryHooks = lotterySlack.register(app, {
+  sendDM,
+  openModal,
+  refreshHome: refreshHomeIfSeen,
+  recipients: () => broadcast.getSubscribers().slice(),
+  skip: (userId) => Boolean(leave.activeLeave(userId)),
+  delayMs: process.env.ANNOUNCE_DELAY_MS !== undefined ? Number(process.env.ANNOUNCE_DELAY_MS) : undefined,
+});
+module.exports.lotteryHooks = lotteryHooks;   // 🧪 tests : minuterie appelée à la main
 
 function createCardLook(client, media, logger) {
   if (!media) return;
@@ -2534,6 +2546,12 @@ async function announceClosures(client, logger) {
     .catch((error) => console.error('❌ Minuterie des échanges :', error.message));
   tradeTick();
   setInterval(tradeTick, 10 * 1000);
+
+  // 🎄 v4.6 : loterie de Noël (ouverture 11h45, tirage 12h30, rattrapé au démarrage)
+  const lotteryTick = () => lotteryHooks.runTick(app.client, console)
+    .catch((error) => console.error('❌ Loterie :', error.message));
+  lotteryTick();
+  setInterval(lotteryTick, 30 * 1000);
 
   // 👀 v4.4.2 : cartes sans réponse du valideur depuis 12 h → publiées telles quelles
   const cardReviewTick = () => cardReviews.runTick(app.client, console)
