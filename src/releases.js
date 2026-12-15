@@ -16,6 +16,14 @@
 
 const RELEASES = [
   {
+    version: '4.8.0',
+    date: '2026-12-15',
+    title: 'Donne ton avis',
+    changes: [
+      '💬 Un avis sur Jeanpip ? Dans l’onglet Accueil, *« Donner mon avis »* : une note de 1 à 5, ce que tu aimes, ce qui te donne moins envie de jouer. Tu peux rester *anonyme*, et tu gagnes *+5 JP$* (une fois par semaine). Chaque avis est lu et sert à décider des prochaines nouveautés !',
+    ],
+  },
+  {
     version: '4.7.0',
     date: '2026-12-15',
     title: 'Le retour des absents',
