@@ -77,5 +77,18 @@ const full = streak.preview({ day: '2026-10-07', step: 6 }, at('2026-10-07'));
 check('aperçu après le jour 6 : prochain = jour 1', full.step === 6 && full.next.step === 1);
 check('texte : 1 booster Rare / 4 JP$', streak.rewardText({ booster: 'rare' }) === '1 booster Rare' && streak.rewardText({ credits: 4 }) === '4 JP$');
 
+// ─── 🛡️ v4.9 : série protégée (personne à affronter) ───
+const s3 = { day: '2026-10-06', step: 3 };                       // mardi, jour 3
+const p1 = streak.protect(s3, at('2026-10-07'));                  // mercredi : cherche sans trouver
+check('protection : série vivante, mercredi → protégée', p1 && p1.kept === '2026-10-07' && p1.step === 3 && p1.day === '2026-10-06');
+check('protection : la série tient le jeudi (sans protection elle serait cassée)', streak.isAlive(p1, '2026-10-08') && !streak.isAlive(s3, '2026-10-08'));
+check('protection : le jeudi, elle ne casse pas puis le combat reprend au jour 4', streak.advance(p1, at('2026-10-08')).step === 4);
+check('protection : déjà protégée aujourd\'hui → rien de plus', streak.protect(p1, at('2026-10-07')) === null);
+check('protection : déjà joué aujourd\'hui → rien à protéger', streak.protect({ day: '2026-10-07', step: 3 }, at('2026-10-07')) === null);
+check('protection : série déjà cassée → pas ressuscitée', streak.protect({ day: '2026-10-01', step: 3 }, at('2026-10-07')) === null);
+check('protection : pas de série → rien', streak.protect(null, at('2026-10-07')) === null);
+check('protection : vendredi protégé → la série tient le lundi', streak.isAlive(streak.protect({ day: '2026-10-08', step: 2 }, at('2026-10-09')), '2026-10-12'));
+check('protection : ne protège qu\'un jour (jeudi protégé, vendredi non, lundi cassé)', !streak.isAlive(streak.protect({ day: '2026-10-07', step: 2 }, at('2026-10-08')), '2026-10-12'));
+
 console.log(failures ? `\n❌ ${failures} échec(s)` : '\n✅ Tout est bon');
 process.exit(failures ? 1 : 0);

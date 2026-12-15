@@ -45,7 +45,20 @@ function previousBusinessDay(day) {
 
 /** La série de `state` tient-elle encore le jour `today` ? */
 function isAlive(state, today) {
-  return Boolean(state && state.day && state.step) && state.day >= previousBusinessDay(today);
+  if (!state || !state.day || !state.step) return false;
+  const last = state.kept && state.kept > state.day ? state.kept : state.day;   // 🛡️ v4.9 : jour « protégé » (personne à affronter)
+  return last >= previousBusinessDay(today);
+}
+
+/**
+ * 🛡️ v4.9 : le joueur a cherché un adversaire aujourd'hui sans en trouver (file ou défi expirés) :
+ * sa série ne casse pas (elle n'avance pas non plus : il n'y a pas eu de combat).
+ * → nouvel état, ou null s'il n'y a rien à protéger (pas de série en cours, ou jour déjà joué/protégé).
+ */
+function protect(state, now = Date.now()) {
+  const today = parisDay(now);
+  if (!isAlive(state, today) || state.day === today || state.kept === today) return null;
+  return { day: state.day, step: state.step, kept: today };
 }
 
 /** Jour de série que rapporterait un combat le jour `today` (1…6). */
@@ -84,4 +97,4 @@ function rewardText(reward) {
   return reward.booster ? '1 booster Rare' : `${reward.credits} JP$`;
 }
 
-module.exports = { REWARDS, LENGTH, previousBusinessDay, isAlive, advance, preview, rewardText };
+module.exports = { REWARDS, LENGTH, previousBusinessDay, isAlive, protect, advance, preview, rewardText };

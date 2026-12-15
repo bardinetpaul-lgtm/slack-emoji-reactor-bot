@@ -5,7 +5,7 @@
 //  Les ballons gagnent AU PLUS un lot : on tire d'abord le lot, puis on
 //  construit une grille qui le montre.
 //  v3.6 : la zone SCORE est un 2e jeu, tiré À PART : « Votre score » plus
-//  grand que le « Score adverse » = mise remboursée (1 ticket sur 4), que
+//  grand que le « Score adverse » = mise remboursée (1 ticket sur 3 depuis la v4.9, 1 sur 4 avant), que
 //  les ballons gagnent ou non (avant, elle ne faisait que raconter les ballons).
 //
 //  Équilibre (validé par Paul le 13/10, rééquilibré le 21/10 pour le score) :
@@ -14,8 +14,8 @@
 //    • légendaire = prix ÷ 500 (1/100 à 5 JP$, décision de Paul le 21/10 ; avant
 //      ÷ 300 = 1/60) → ~500 JP$ dépensés par légendaire, ~3 par mois pour qui
 //      joue ses 10 tickets chaque jour ;
-//    • retour JP$ ≈ 64 % de la mise au total (ballons ~39 % + score 25 %),
-//      ~1 ticket sur 2,7 gagnant (ballons ou score).
+//    • retour JP$ ≈ 72 % de la mise au total (ballons ~39 % + score 33 % ; 64 % avant la v4.9),
+//      ~1 ticket sur 2,3 gagnant (ballons ou score).
 //  Aucun accès disque ici : testable seul (scripts/test-scratch.js).
 // ═══════════════════════════════════════════════════════════
 
@@ -44,7 +44,7 @@ const JP_PRIZES = [
   { symbol: 'whistle', multiplier: 1, chance: 0.09 },
 ];
 // 🏉 Zone SCORE (v3.6) : tirée à part des ballons
-const SCORE_PRIZE = { multiplier: 1, chance: 0.25 };
+const SCORE_PRIZE = { multiplier: 1, chance: 0.33 };   // v4.9 : 0,25 → 0,33 (avis des joueurs : « on y perd tout »)
 const LEGENDARY_SYMBOL = 'trophy';
 const LEGENDARY_JP_PER_CARD = 500;   // JP$ dépensés en moyenne par légendaire (v3.6 : 300 → 500)
 const LEGENDARY_MAX_CHANCE = 0.5;

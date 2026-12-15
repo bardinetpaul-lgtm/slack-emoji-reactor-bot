@@ -88,7 +88,7 @@ const count = (grid, s) => grid.filter((x) => x === s).length;
     }
   });
 
-  await test('simulation 1 million de tickets : retour JP$ ≈ 64 % (ballons 39 % + score 25 %), légendaire ≈ 1/100, gagnant ≈ 1/2,7', () => {
+  await test('simulation 1 million de tickets : retour JP$ ≈ 72 % (ballons 39 % + score 33 %), légendaire ≈ 1/100, gagnant ≈ 1/2,3', () => {
     const rand = seeded(7);
     const N = 1e6;
     let paid = 0; let paidScore = 0; let legendary = 0; let wins = 0; let scoreWins = 0; let scoreOnly = 0;
@@ -103,11 +103,11 @@ const count = (grid, s) => grid.filter((x) => x === s).length;
       if (sc.win && o.kind === 'lose') scoreOnly++;
     }
     const rtp = (paid + paidScore) / (5 * N);
-    assert.ok(Math.abs(rtp - 0.64) < 0.01, `retour JP$ ${(rtp * 100).toFixed(1)} %`);
+    assert.ok(Math.abs(rtp - 0.72) < 0.01, `retour JP$ ${(rtp * 100).toFixed(1)} %`);
     assert.ok(Math.abs(paid / (5 * N) - 0.39) < 0.01, `ballons ${(paid / (5 * N) * 100).toFixed(1)} %`);
-    assert.ok(Math.abs(scoreWins / N - 0.25) < 0.005, `score gagnant ${(scoreWins / N * 100).toFixed(1)} %`);
+    assert.ok(Math.abs(scoreWins / N - 0.33) < 0.005, `score gagnant ${(scoreWins / N * 100).toFixed(1)} %`);
     assert.ok(Math.abs(legendary / N - 1 / 100) < 0.001, `légendaire ${(legendary / N * 100).toFixed(2)} %`);
-    assert.ok(Math.abs(N / wins - 2.66) < 0.1, `1 gagnant sur ${(N / wins).toFixed(2)}`);
+    assert.ok(Math.abs(N / wins - 2.26) < 0.1, `1 gagnant sur ${(N / wins).toFixed(2)}`);
     assert.ok(scoreOnly / N > 0.2, 'les ballons peuvent perdre et le score gagner');
     console.log(`     → retour JP$ ${(rtp * 100).toFixed(1)} %, légendaire 1/${(N / legendary).toFixed(1)}, 1 gagnant sur ${(N / wins).toFixed(2)}, score gagnant ${(scoreWins / N * 100).toFixed(1)} %`);
   });

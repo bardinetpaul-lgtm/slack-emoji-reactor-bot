@@ -18,6 +18,7 @@
 
 const path = require('path');
 const { readJson, writeJsonAtomic } = require('../storage');
+const dailyStreak = require('./dailyStreak');
 
 const ARENA_PATH = path.join(__dirname, '..', '..', 'data', 'arena.json');
 
@@ -265,8 +266,16 @@ function getStreak(userId) {
 
 function setStreak(userId, state) {
   const data = load();
-  data.streaks[userId] = { day: state.day, step: state.step };
+  data.streaks[userId] = state.kept ? { day: state.day, step: state.step, kept: state.kept } : { day: state.day, step: state.step };
   save(data);
+}
+
+/** 🛡️ v4.9 : personne à affronter aujourd'hui → la série tient. Vrai si une protection a été posée. */
+function protectStreak(userId, now = Date.now()) {
+  const next = dailyStreak.protect(getStreak(userId), now);
+  if (!next) return false;
+  setStreak(userId, next);
+  return true;
 }
 
 // ─────────────────────────────────────────────
@@ -301,6 +310,7 @@ module.exports = {
   ranking,
   getStreak,
   setStreak,
+  protectStreak,
   isSettled,
   markSettled,
   hasSeenTutorial,
