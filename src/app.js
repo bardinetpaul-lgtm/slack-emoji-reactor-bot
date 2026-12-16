@@ -64,6 +64,7 @@ const cardReviewSlack = require('./cardReviewSlack');
 const announceSlack = require('./announceSlack');
 const lotterySlack = require('./lotterySlack');
 const comeback = require('./comeback');
+const advent = require('./advent');
 const events = require('./events');
 
 // 🗄️ Base SQLite (crédits + journal des stats) : sans elle, pas de démarrage
@@ -2291,6 +2292,15 @@ const comebackHooks = comeback.register({
 });
 module.exports.comebackHooks = comebackHooks;   // 🧪 tests
 
+// 🎄 v4.10 : calendrier de Noël (une case par jour ouvré jusqu'au 24/12, annonce unique)
+const adventHooks = advent.register(app, {
+  sendDM: safeSendDM,
+  recipients: () => broadcast.getSubscribers().slice(),
+  skip: (userId) => Boolean(leave.activeLeave(userId)),
+  openModal,
+  refreshHome,   // clic depuis l’Accueil : toujours republié, même après un redémarrage
+});
+
 function createCardLook(client, media, logger) {
   if (!media) return;
   looks.ensureLook(media, { client, logger })
@@ -2576,6 +2586,12 @@ async function announceClosures(client, logger) {
     .catch((error) => console.error('❌ Retour des absents :', error.message));
   setTimeout(comebackTick, 20 * 1000);
   setInterval(comebackTick, 5 * 60 * 1000);
+
+  // 🎄 v4.10 : annonce du calendrier de Noël (vérifiée toutes les 5 min)
+  const adventTick = () => adventHooks.runTick(app.client, console)
+    .catch((error) => console.error('❌ Calendrier de Noël :', error.message));
+  setTimeout(adventTick, 60 * 1000);
+  setInterval(adventTick, 5 * 60 * 1000);
 
   // 👀 v4.4.2 : cartes sans réponse du valideur depuis 12 h → publiées telles quelles
   const cardReviewTick = () => cardReviews.runTick(app.client, console)
