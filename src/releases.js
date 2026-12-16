@@ -16,6 +16,14 @@
 
 const RELEASES = [
   {
+    version: '4.10.0',
+    date: '2026-12-16',
+    title: 'Le calendrier de Noël',
+    changes: [
+      '🎄 *Calendrier de Noël* : jusqu’au 24 décembre, une case à ouvrir chaque jour ouvré en haut de l’onglet Accueil. Des JP$ à chaque case (de 3 à 20), et *+15 JP$ de bonus* à la 5e case ouverte. Une case ratée ne se rattrape pas : passe tous les jours ! (Il faut être inscrit à la liste de diffusion.)',
+    ],
+  },
+  {
     version: '4.9.1',
     date: '2026-12-15',
     title: 'Tes avis ont été lus',

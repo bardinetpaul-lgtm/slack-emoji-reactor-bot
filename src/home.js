@@ -37,6 +37,7 @@ const settings = require('./settings');
 const weeklyGift = require('./weeklyGift');
 const { formatCredits } = require('./admin');
 const releases = require('./releases');
+const advent = require('./advent');
 
 // Nombre max de cibles auto-react affichées (limite Slack : 100 blocs par vue)
 const MAX_TARGETS_SHOWN = 40;
@@ -97,6 +98,9 @@ function buildHomeView(userId, ctx) {
     ...(pause ? [section(`${pause.title}\nPas de Jeanpip, de raid, de booster, de ticket ni de nouveau combat : on ${pause.kind === 'leave' ? 'te laisse tranquille' : 'laisse les collègues tranquilles'}. Ton classeur et ton deck restent ouverts.`)] : []),
     { type: 'divider' },
   ];
+
+  // 🎄 v4.10 : calendrier de Noël (rien hors saison), en haut pour être vu chaque jour
+  blocks.push(...advent.buildHomeBlocks(userId, now));
 
   // 🎁 Crédits JeanPip du vendredi à offrir (seulement s'il en reste)
   const giftAllowance = weeklyGift.getAllowance(userId);
