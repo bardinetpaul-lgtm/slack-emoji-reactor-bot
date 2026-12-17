@@ -274,6 +274,7 @@ button { font: inherit; color: inherit; }
 .tab.is-active { transform: translateY(0); filter: none; }
 .tab[data-key='cover'] { --c: #f5f1e8; --c-deep: #b9b09a; }
 
+.r-common    { --c: var(--common); --c-deep: var(--common-deep); }   /* v4.12 (bug n° 33) : la barre des Communes de la couverture n'avait aucune couleur */
 .r-rare      { --c: var(--rare); --c-deep: var(--rare-deep); }
 .r-epic      { --c: var(--epic); --c-deep: var(--epic-deep); }
 .r-legendary { --c: var(--legendary); --c-deep: var(--legendary-deep); }

@@ -65,6 +65,7 @@ const announceSlack = require('./announceSlack');
 const lotterySlack = require('./lotterySlack');
 const comeback = require('./comeback');
 const advent = require('./advent');
+const weeklyFeedback = require('./weeklyFeedback');
 const events = require('./events');
 
 // 🗄️ Base SQLite (crédits + journal des stats) : sans elle, pas de démarrage
@@ -2303,6 +2304,14 @@ const comebackHooks = comeback.register({
 });
 module.exports.comebackHooks = comebackHooks;   // 🧪 tests
 
+// 💬 v4.12 : demande d'avis hebdomadaire (mercredi 14h-15h30, 1 DM par joueur et par semaine)
+const weeklyFeedbackHooks = weeklyFeedback.register({
+  sendDM: safeSendDM,
+  recipients: () => broadcast.getSubscribers().slice(),
+  skip: (userId) => Boolean(leave.activeLeave(userId)),
+});
+module.exports.weeklyFeedbackHooks = weeklyFeedbackHooks;   // 🧪 tests
+
 // 🎄 v4.10 : calendrier de Noël (une case par jour ouvré jusqu'au 24/12, annonce unique)
 const adventHooks = advent.register(app, {
   sendDM: safeSendDM,
@@ -2597,6 +2606,12 @@ async function announceClosures(client, logger) {
     .catch((error) => console.error('❌ Retour des absents :', error.message));
   setTimeout(comebackTick, 20 * 1000);
   setInterval(comebackTick, 5 * 60 * 1000);
+
+  // 💬 v4.12 : demande d'avis hebdomadaire (vérifiée toutes les 5 min)
+  const weeklyFeedbackTick = () => weeklyFeedbackHooks.runTick(app.client, console)
+    .catch((error) => console.error('❌ Demande d\'avis :', error.message));
+  setTimeout(weeklyFeedbackTick, 90 * 1000);
+  setInterval(weeklyFeedbackTick, 5 * 60 * 1000);
 
   // 🎄 v4.10 : annonce du calendrier de Noël (vérifiée toutes les 5 min)
   const adventTick = () => adventHooks.runTick(app.client, console)
