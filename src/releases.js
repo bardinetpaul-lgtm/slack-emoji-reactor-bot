@@ -16,6 +16,16 @@
 
 const RELEASES = [
   {
+    version: '4.12.0',
+    date: '2026-12-17',
+    title: 'Ton avis chaque semaine + deux bugs corrigés',
+    changes: [
+      '💬 *Ton avis, chaque semaine* : le mercredi après-midi, tu recevras un petit message pour nous dire ce que tu aimes et ce qui te donne moins envie de jouer (note de 1 à 5, anonyme si tu veux, *+5 JP$* par semaine). Les dernières nouveautés sont nées de tes avis : continue !',
+      '🐛 *Classeur* : la barre de progression des cartes Communes, invisible sur la couverture, s’affiche enfin comme les autres.',
+      '🐛 *Jeanpip City* : le solde affiché dans la fenêtre « Ta maison » se met maintenant à jour en direct quand tu gagnes des JP$, sans avoir à la rouvrir.',
+    ],
+  },
+  {
     version: '4.11.0',
     date: '2026-12-17',
     title: 'Les raids, c’est ton choix',

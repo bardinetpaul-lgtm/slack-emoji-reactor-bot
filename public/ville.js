@@ -124,6 +124,14 @@ function mairiePanel() {
     <div class="actions"><a class="btn gold" href="slack://open">💬 Retour à l’Accueil Slack</a></div>`);
 }
 
+/** Affiche mon solde partout : en haut ET dans la fenêtre « Ta maison » si elle est ouverte (bug n° 34, v4.12). */
+function showBalance() {
+  const text = fmt(state.me.balance);
+  $('balance').textContent = text;
+  const inPanel = document.getElementById('card-balance');
+  if (inPanel) inPanel.textContent = `${text} JP$`;
+}
+
 async function cardPanel(userId) {
   const mine = state.me && state.me.userId === userId;
   openPanel(mine ? '🏠 Ta maison' : '🏠 Carte de visite', '<p class="muted">Chargement…</p>');
@@ -139,7 +147,7 @@ async function cardPanel(userId) {
         <div class="stat"><b>${esc(c.streak || 0)} 🔥</b><span>Série en cours</span></div>
         <div class="stat"><b>${fmt(c.distinctCards)}</b><span>Cartes différentes</span></div>
         <div class="stat"><b>${fmt(c.legendaries)}</b><span>Légendaires</span></div>
-        ${c.balance != null ? `<div class="stat gold" style="grid-column:1/-1"><b>${fmt(c.balance)} JP$</b><span>Ton solde (toi seul le vois)</span></div>` : ''}
+        ${c.balance != null ? `<div class="stat gold" style="grid-column:1/-1"><b id="card-balance">${fmt(c.balance)} JP$</b><span>Ton solde (toi seul le vois)</span></div>` : ''}
       </div>
       ${maisonHtml(c)}
       ${mine && state.links.museum ? `<div class="actions"><a class="btn" href="#" data-go="${esc(state.links.museum)}">🏛️ Ouvrir mon classeur</a></div>` : ''}`;
@@ -209,7 +217,7 @@ function bindMaison(userId) {
         body: JSON.stringify({ to: Number(btn.dataset.to) || null }),
       });
       const j = await r.json();
-      if (j.balance != null && state.me) { state.me.balance = j.balance; $('balance').textContent = fmt(j.balance); }
+      if (j.balance != null && state.me) { state.me.balance = j.balance; showBalance(); }
       if (j.ok) {
         toast(action === 'collect' ? `🧺 +${fmt(j.amount)} JP$ récoltés !` : `🚧 Chantier lancé : ${j.name}, ${untilText(j.endsAt)}`);
         cardPanel(userId); // la maison en 3D change avec le direct ('house' update)
@@ -696,7 +704,7 @@ async function start3d() {
     pushFeed(ev);
     if (state.me && ev.userId === state.me.userId) {
       state.me.balance = Number(state.me.balance || 0) + Number(ev.amount || 0);
-      $('balance').textContent = fmt(state.me.balance);
+      showBalance();
     }
     if (document.hidden) return; // onglet caché : pas de promeneur fantôme
     const r = queue.add({ ...ev, fromHouse: ev.fromHouse && houseSet && Boolean(houseSet.info(ev.userId)) }, Date.now());
