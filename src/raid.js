@@ -31,6 +31,7 @@ const leave = require('./leave');
 const { parisDay, parisMinutes } = require('./octobreRose');
 
 const RAIDS_PATH = path.join(__dirname, '..', 'data', 'raids.json');
+const PEACE_PATH = path.join(__dirname, '..', 'data', 'raid-peace.json');
 
 const PRICE = 30;                 // v3.7 : 50 → 30 (sans Raid gratuit débloqué : 40 Jeanpips dans la semaine)
 const BASE_TARGETS = 5;           // cibles incluses
@@ -105,9 +106,45 @@ function receivedToday(userId, now = Date.now(), data = load()) {
     .filter((r) => parisDay(r.createdAt) === day && r.targets.some((t) => t.userId === userId)).length;
 }
 
-/** Pourquoi cette cible est refusée : 'self' | 'leave' | 'busy' | 'limit' | null. */
+// ─────────────────────────────────────────────
+// 🕊️ Mode paisible (v4.11) : ni raid lancé, ni raid subi
+//   Réponse aux avis des joueurs (les raids déplaisent à une bonne
+//   partie d'entre eux) : chacun choisit, sans perdre le reste du jeu.
+//   DB = data/raid-peace.json  { users: { <userId>: <date d'activation> } }
+// ─────────────────────────────────────────────
+const loadPeace = () => {
+  const d = readJson(PEACE_PATH, { users: {} });
+  return d && typeof d.users === 'object' && d.users ? d : { users: {} };
+};
+
+/** Ce joueur a-t-il choisi de ne plus participer aux raids ? */
+function isPeaceful(userId) {
+  return Boolean(userId) && Boolean(loadPeace().users[userId]);
+}
+
+/** Un raid en cours concerne-t-il ce joueur (lanceur ou cible) ? */
+const involvedInRaid = (userId, data = load()) => Boolean(activeRaidOf(userId, data)) || raidsAgainst(userId, data).length > 0;
+
+/**
+ * Active ou coupe le mode paisible.
+ * → { ok: true, peaceful } | { ok: false, error: 'busy' } (impossible de l'activer pendant un raid qui vous concerne)
+ */
+function setPeaceful(userId, on, now = Date.now()) {
+  const d = loadPeace();
+  if (on) {
+    if (involvedInRaid(userId)) return { ok: false, error: 'busy' };
+    if (!d.users[userId]) d.users[userId] = now;
+  } else {
+    delete d.users[userId];
+  }
+  writeJsonAtomic(PEACE_PATH, d);
+  return { ok: true, peaceful: Boolean(d.users[userId]) };
+}
+
+/** Pourquoi cette cible est refusée : 'self' | 'leave' | 'peace' | 'busy' | 'limit' | null. */
 function targetProblem(attacker, target, now = Date.now(), data = load()) {
   if (target === attacker) return 'self';
+  if (isPeaceful(target)) return 'peace';   // 🕊️ v4.11
   if (leave.activeLeave(target, now)) return 'leave';   // 🌴 v3.6 : on ne raide pas quelqu'un en congés
   if (raidsAgainst(target, data).length) return 'busy';
   if (receivedToday(target, now, data) >= MAX_RECEIVED_PER_DAY) return 'limit';
@@ -234,6 +271,7 @@ function dueRaids(now = Date.now()) {
 module.exports = {
   PRICE, BASE_TARGETS, EXTRA_TARGET_PRICE, MAX_TARGETS, DEFENSE_MS, MAX_RECEIVED_PER_DAY, OPEN,
   STYLES, DEFENSES,
+  isPeaceful, setPeaceful, involvedInRaid,
   outcome, launchBlock, cost, targetProblem, activeRaidOf, raidsAgainst, receivedToday,
   create, getRaid, setDm, defend, pickLoot, resolve, dueRaids,
 };

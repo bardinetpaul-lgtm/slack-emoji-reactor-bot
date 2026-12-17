@@ -579,6 +579,8 @@ function buildRaidBlocks(userId, ctx) {
   if (mine) {
     const answered = mine.targets.filter((t) => t.defense).length;
     text = `⚔️ *Ton raid est en cours* (${styleText(mine.style)}) : ${answered}/${mine.targets.length} défense${mine.targets.length > 1 ? 's' : ''} reçue${answered > 1 ? 's' : ''}, fin au plus tard à ${raidTime(mine.endsAt)}.`;
+  } else if (raid.isPeaceful(userId)) {
+    text = '🕊️ *Mode paisible :* tu ne peux ni lancer de raid, ni en subir. Tes cartes ne risquent rien.';
   } else if (ctx.pause) {
     text = `${ctx.pause.icon} *Pas de raid ${ctx.pause.short}* : ça reprend ${ctx.pause.back} à 9h.`;
   } else if (block === 'hours') {
@@ -593,6 +595,12 @@ function buildRaidBlocks(userId, ctx) {
     if (ctx.balance >= price) launch = button(`⚔️ Lancer un raid (${price} JP$)`, 'home_attack_open', { style: 'primary' });
   }
   blocks.push(section(`${scoreLine}\n${text}`, launch));
+  // 🕊️ v4.11 : le choix reste possible tant qu'aucun raid ne vous concerne
+  if (raid.isPeaceful(userId)) {
+    blocks.push({ type: 'actions', elements: [button('⚔️ Reprendre les raids', 'raid_peace_toggle', { value: 'off' })] });
+  } else if (!raid.involvedInRaid(userId)) {
+    blocks.push({ type: 'actions', elements: [button('🕊️ Mode paisible (plus de raids)', 'raid_peace_toggle', { value: 'on' })] });
+  }
   blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `Tu choisis tes cibles (${raid.BASE_TARGETS} incluses, +${raid.EXTRA_TARGET_PRICE} JP$ par cible en plus, ${raid.MAX_TARGETS} max) et un style secret. Chacune a 20 min pour deviner : celles qui tombent te donnent une carte (jamais une légendaire), une bonne défense t'en coûte une. _Scores remis à 0 chaque dimanche 20h._` }] });
   return blocks;
 }
@@ -606,6 +614,7 @@ function buildRaidModal(userId, now = Date.now()) {
     return info(`${p.icon} *Pas de raid ${p.short}.* Ça reprend ${p.back} à 9h.`);
   }
   if (block === 'hours') return info(`⏰ *Les raids se lancent ${raid.OPEN.text}*, pour que tout soit fini à 18h.`);
+  if (raid.isPeaceful(userId)) return info('🕊️ *Tu es en mode paisible* : ni raid lancé, ni raid subi. Pour reprendre les raids, clique sur *Reprendre les raids* dans l\'Accueil.');
   if (raid.activeRaidOf(userId)) return info('⚔️ *Tu as déjà un raid en cours.* Attends son résultat avant d\'en lancer un autre.');
 
   const free = scores.hasAttack(userId);

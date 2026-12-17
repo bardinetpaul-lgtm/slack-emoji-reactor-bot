@@ -16,6 +16,14 @@
 
 const RELEASES = [
   {
+    version: '4.11.0',
+    date: '2026-12-17',
+    title: 'Les raids, c’est ton choix',
+    changes: [
+      '🕊️ *Mode paisible* : les raids ne te plaisent pas ? Dans l’onglet Accueil, clique sur *« Mode paisible »* : tu ne peux plus ni lancer de raid, ni en subir, et tes cartes ne risquent rien. Tu peux reprendre les raids quand tu veux (impossible pendant un raid qui te concerne). Ton avis compte : merci à tous ceux qui ont écrit !',
+    ],
+  },
+  {
     version: '4.10.0',
     date: '2026-12-16',
     title: 'Le calendrier de Noël',
