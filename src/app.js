@@ -646,6 +646,7 @@ const RAID_TARGET_TEXT = {
   bot: 'un bot',
   unsubscribed: 'pas inscrit(e) à la liste de diffusion',
   leave: 'en congés 🌴',
+  peace: 'a choisi le mode paisible 🕊️',
   busy: 'subit déjà un raid',
   limit: `a déjà subi ${raid.MAX_RECEIVED_PER_DAY} raids aujourd'hui`,
 };
@@ -676,6 +677,15 @@ app.command('/jeanpip-attack', async ({ command, ack, client, logger }) => {
 app.action('home_attack_open', async ({ ack, body, client, logger }) => {
   await ack();
   await openRaidModal(client, body.trigger_id, body.user.id, logger);
+});
+
+// 🕊️ v4.11 : mode paisible (ni raid lancé, ni raid subi)
+app.action('raid_peace_toggle', async ({ ack, body, action, client, logger }) => {
+  await ack();
+  const userId = body.user.id;
+  const res = raid.setPeaceful(userId, action.value === 'on');
+  if (res.ok) logger.info(`🕊️ Mode paisible ${res.peaceful ? 'activé' : 'coupé'} par <@${userId}>`);
+  await refreshHome(client, userId, logger);
 });
 
 // Vieux DM « Lancer l'attaque (25 JP$) » d'avant la v3.4 : l'Attaque est devenue le Raid
@@ -711,6 +721,7 @@ app.view('raid_submit', async ({ ack, body, view, client, logger }) => {
   }
   if (block) return ack(fieldError('targets', `⏰ Les raids se lancent ${raid.OPEN.text}.`));
   if (getFarmPenaltyRemaining(attacker) > 0) return ack(fieldError('targets', `🚜 Pénalité anti-farm : réessaie dans ${formatRemaining(getFarmPenaltyRemaining(attacker))}.`));
+  if (raid.isPeaceful(attacker)) return ack(fieldError('targets', '🕊️ Tu es en mode paisible : reprends les raids depuis l\'Accueil pour en lancer un.'));
   if (!targets.length) return ack(fieldError('targets', 'Choisis au moins une cible.'));
   if (targets.length > raid.MAX_TARGETS) return ack(fieldError('targets', `${raid.MAX_TARGETS} cibles au maximum.`));
   if (!raid.STYLES[style]) return ack(fieldError('style', 'Choisis ton style d\'attaque.'));
