@@ -16,6 +16,16 @@
 
 const RELEASES = [
   {
+    version: '4.12.1',
+    date: '2026-12-18',
+    title: 'Correctifs : Arène et bouton Nouveautés',
+    changes: [
+      '🐛 *Arène* : si la page perd son combat (jeu redémarré, combat terminé ailleurs), elle le dit maintenant clairement au lieu d’afficher « reconnexion » sans fin avec des cartes impossibles à poser.',
+      '🐛 *Arène* : ouvrir le même combat dans deux onglets ne les fait plus se déconnecter l’un l’autre en boucle. Le dernier ouvert garde la main.',
+      '🐛 *Nouveautés* : si la fenêtre met trop de temps à s’ouvrir, les nouveautés t’arrivent en message privé au lieu de ne rien faire.',
+    ],
+  },
+  {
     version: '4.12.0',
     date: '2026-12-17',
     title: 'Ton avis chaque semaine + deux bugs corrigés',

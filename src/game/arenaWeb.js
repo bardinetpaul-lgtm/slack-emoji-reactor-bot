@@ -229,7 +229,7 @@ async function handleStream(req, res, matchId, userId) {
 
   // Un seul flux par joueur et par combat : l'ancien onglet est fermé
   const slot = `${matchId}|${userId}`;
-  if (streams.has(slot)) streams.get(slot)();
+  if (streams.has(slot)) streams.get(slot)('replaced');
 
   const write = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const names = await namesFor(match, userId);
@@ -256,9 +256,11 @@ async function handleStream(req, res, matchId, userId) {
   const ping = setInterval(() => res.write(': ping\n\n'), PING_MS);
 
   let closed = false;
-  const close = () => {
+  const close = (why) => {
     if (closed) return;
     closed = true;
+    // l'ancien onglet doit le savoir : sinon il se reconnecte et chasse le nouveau, en boucle
+    if (why === 'replaced') write('replaced', {});
     clearInterval(ping);
     if (unsubscribe) unsubscribe();
     matches.disconnect(matchId, userId, Date.now());

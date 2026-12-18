@@ -19,6 +19,7 @@ const { openOnce } = require('./openBooster');
 const web = require('./web');
 const cityBus = require('./cityBus');
 const home = require('./home');
+const releases = require('./releases');
 const { createAdminActions, formatCredits } = require('./admin');
 const settings = require('./settings');
 const farm = require('./farm');
@@ -1615,7 +1616,24 @@ async function openModal(client, body, view, logger) {
   try {
     await client.views.open({ trigger_id: body.trigger_id, view });
   } catch (error) {
-    logger.error(`❌ Impossible d'ouvrir la modale ${view.callback_id} :`, error.data ? error.data.error : error.message);
+    const code = error.data ? error.data.error : error.message;
+    logger.error(`❌ Impossible d'ouvrir la modale ${view.callback_id} :`, code);
+    if (code === 'expired_trigger_id') await rescueModal(client, body, view, logger);
+  }
+}
+
+// ⏱️ Slack ne laisse que 3 s après le clic pour ouvrir une fenêtre. Passé ce délai,
+// le joueur ne voyait rien : les nouveautés partent en message, le reste invite à recliquer.
+async function rescueModal(client, body, view, logger) {
+  const clickedAt = Number(body.actions && body.actions[0] && body.actions[0].action_ts);
+  if (clickedAt) logger.warn(`⏱️ Fenêtre ${view.callback_id} expirée ${(Date.now() / 1000 - clickedAt).toFixed(1)} s après le clic`);
+  const message = view.callback_id === 'release_notes'
+    ? { text: `📰 Nouveautés de Jeanpip, v${releases.current().version}`, blocks: view.blocks.slice(0, 50) }
+    : { text: '⏱️ La fenêtre a mis trop de temps à s\'ouvrir. Reclique sur le bouton.' };
+  try {
+    await client.chat.postMessage({ channel: body.user.id, ...message });
+  } catch (error) {
+    logger.error('❌ Message de secours non envoyé :', error.data ? error.data.error : error.message);
   }
 }
 

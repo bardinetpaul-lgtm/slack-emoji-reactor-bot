@@ -675,10 +675,30 @@ ${DeckEditor.roleText(e.archetype)}`;
     renderer = ArenaBoard.createRenderer($('board'), { arena: setup.arena, symbols: setup.symbols, sprites: setup.sprites });
   });
   es.addEventListener('state', (e) => onState(decoder.decode(JSON.parse(e.data))));
+  /** Plus de reconnexion possible : on le dit, on grise la main et on propose de réessayer. */
+  function showStopped(text, label) {
+    selectCard(null);
+    document.body.classList.add('stopped');
+    const again = el('button', 'retry', label);
+    again.type = 'button';
+    again.addEventListener('click', () => window.location.reload());
+    $('status').replaceChildren(el('span', null, text), again);
+    $('status').hidden = false;
+  }
+  const over = () => Boolean(view) && (view.phase === 'ended' || view.phase === 'cancelled');
+
+  es.addEventListener('replaced', () => {
+    es.close();
+    if (!over()) showStopped('Ce combat est ouvert dans un autre onglet ou sur un autre appareil.', 'Reprendre ici');
+  });
   es.onerror = () => {
-    if (!view || (view.phase !== 'ended' && view.phase !== 'cancelled')) {
-      $('status').hidden = false;
-      $('status').textContent = 'Connexion perdue… reconnexion en cours.';
+    if (over()) return;
+    // le serveur a répondu « combat introuvable » : le navigateur ne réessaiera jamais tout seul
+    if (es.readyState === EventSource.CLOSED) {
+      showStopped('Ce combat n’est plus disponible (le jeu a sans doute redémarré). Retourne dans Slack pour en relancer un.', 'Réessayer');
+      return;
     }
+    $('status').hidden = false;
+    $('status').textContent = 'Connexion perdue… reconnexion en cours.';
   };
 }());

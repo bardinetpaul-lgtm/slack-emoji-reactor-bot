@@ -262,6 +262,20 @@ const pathOf = (url) => url.replace('http://jeanpip.test/', '');
   check('Mon deck : le refus ne touche pas aux decks', (await request('GET', `api/deck?t=${encodeURIComponent(dt)}`)).json.decks[0].name === 'Nouveau');
   await request('POST', `api/deck?t=${encodeURIComponent(dt)}`, { tvOptOut: false });
 
+  // 🪟 2e onglet : l’ancien est prévenu (sinon les deux se reconnectent en boucle)
+  const m2 = matches.createMatchFor('UA', 'UB', Date.now(), { arena: 'port' });
+  const url2 = pathOf(arenaWeb.buildArenaUrl(m2.id, 'UA')).replace(/^arena\/([\w-]+)\?/, 'api/arena/$1/stream?');
+  const first1 = openStream(url2);
+  await new Promise((r) => setTimeout(r, 250));
+  const second1 = openStream(url2);
+  await new Promise((r) => setTimeout(r, 250));
+  check('2e onglet : l’ancien flux reçoit « replaced »', first1.events.some((e) => e.event === 'replaced'));
+  check('2e onglet : le nouveau ne le reçoit pas', !second1.events.some((e) => e.event === 'replaced'));
+  first1.close(); second1.close();
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'arena.js'), 'utf8');
+  check('page : arrête la reconnexion quand le flux est repris ailleurs', js.includes("addEventListener('replaced'"));
+  check('page : dit clairement quand le combat n’existe plus', js.includes('EventSource.CLOSED'));
+
   sA.close(); sB.close(); sA2.close();
   matches.stop();
   server.close();
