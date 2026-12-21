@@ -67,6 +67,7 @@ const lotterySlack = require('./lotterySlack');
 const comeback = require('./comeback');
 const advent = require('./advent');
 const weeklyFeedback = require('./weeklyFeedback');
+const socketWatchdog = require('./socketWatchdog');
 const events = require('./events');
 
 // 🗄️ Base SQLite (crédits + journal des stats) : sans elle, pas de démarrage
@@ -2580,6 +2581,7 @@ async function announceClosures(client, logger) {
 // ─────────────────────────────────────────────
 (async () => {
   await app.start();
+  socketWatchdog.watch(app);   // 🐕 liaison Slack perdue 5 min → redémarrage (panne du 19/12)
 
   arenaHooks.setClient(app.client);   // ⚔️ récaps de fin et expirations, même sans clic préalable
   const authResult = await app.client.auth.test();
