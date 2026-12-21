@@ -517,3 +517,7 @@ body.fight .opp-hand-count { font-size: 14px; }
   /* ⏳ Préparation : le décompte et les statuts restent visibles quand on parcourt la collection */
   body.wide .prep-head { position: sticky; top: 8px; z-index: 5; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 }
+
+/* 🔌 combat injoignable ou repris ailleurs */
+body.stopped .hand-row, body.stopped .power-row, body.stopped #board { opacity: .4; pointer-events: none; }
+#status .retry { display: block; margin: 10px auto 0; padding: 10px 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
